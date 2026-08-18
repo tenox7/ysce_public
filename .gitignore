@@ -4,3 +4,4 @@ __pycache__
 fp-info-cache
 ir_receiver-cache.lib
 /build
+/build-*

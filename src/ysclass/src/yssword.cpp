@@ -512,7 +512,7 @@ YSRESULT YsSword::SlashOnePolygon
 			newPolygon=SeparateByTwo(target,id1,id2);
 			if(newPolygon!=NULL)
 			{
-				plg=plg->Append(newPolygon);
+				plg=YsList <YsSwordPolygon>::LegacyAppend(plg,newPolygon);
 				plg=target->DeleteFromList();
 			}
 		}
@@ -535,7 +535,7 @@ YSRESULT YsSword::SlashOnePolygon
 		newPolygon=SeparateByMulti(target,cutPointIndex);
 		if(newPolygon!=NULL)
 		{
-			plg=plg->Append(newPolygon);
+			plg=YsList <YsSwordPolygon>::LegacyAppend(plg,newPolygon);
 			plg=target->DeleteFromList();
 		}
 		return YSOK;
@@ -626,7 +626,7 @@ YSRESULT YsSword::FindAddSlashPoint
 					neocre->dat.betweenVt2=target->dat.vtId[(i+1)%n];
 					neocre->dat.idCreated=newCreateId;
 					neocre->dat.pos=crs;
-					cre=cre->Append(neocre);
+					cre=YsList <YsSwordNewVertexLog>::LegacyAppend(cre,neocre);
 				}
 
 
@@ -893,7 +893,7 @@ YsList <YsSwordPolygon> *YsSword::SeparateByMulti(YsList <YsSwordPolygon> *org,Y
 				{
 					YsErrOut("YsSword::SeparateByMulti()\n  Warning!!\n");
 				}
-				plgLst1=plgLst1->Append(plgLst2);
+				plgLst1=YsList <YsSwordPolygon>::LegacyAppend(plgLst1,plgLst2);
 				return plgLst1;
 			}
 		}
@@ -976,7 +976,7 @@ YSRESULT YsSword::ConvexnizeGo
 	if(newPolygon!=NULL && newPolygon!=target)
 	{
 		plg=target->DeleteFromList();
-		plg=plg->Append(newPolygon);
+		plg=YsList <YsSwordPolygon>::LegacyAppend(plg,newPolygon);
 	}
 
 	return YSOK;
@@ -1035,7 +1035,7 @@ YsList <YsSwordPolygon> *YsSword::ConvexnizeOnePolygon
 						todo.push_back(separated);
 						todo.push_back(separated->Next());
 						newPolygon=plgPtr->DeleteFromList();
-						newPolygon=newPolygon->Append(separated);
+						newPolygon=YsList <YsSwordPolygon>::LegacyAppend(newPolygon,separated);
 					}
 				}
 			}

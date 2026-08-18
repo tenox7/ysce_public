@@ -12,7 +12,16 @@ varying  LOWP  vec4 colorOut;
 
 #include "YS_GLSL_TEXTURE_VARIABLE.glsl"
 #include "YS_GLSL_ZOFFSET_VARIABLE.glsl"
-#include "YS_GLSL_FOG_VARIABLES.glsl"
+// Opaque geometry uses a fog factor calculated once per vertex.  Transparent
+// geometry keeps exact per-fragment exponential fog.
+uniform  MIDP  float fogEnabled;
+uniform  MIDP  float fogDensity;
+uniform  LOWP  vec4  fogColor;
+#ifdef YSGLSL_VERTEX_FOG
+	varying  MIDP float fogFactor;
+#else
+	varying  HIGHP float fogZ;
+#endif
 #include "YS_GLSL_STANDARD_LIGHTING.glsl"
 
 void main()
@@ -26,6 +35,18 @@ void main()
 	colorOut=YsCalculateStandardLighting(color,nomLocal,vecToCamera,1.0);
 
 	#include "YS_GLSL_TEXTURE_IN_VERTEXSHADER.glsl"
-	#include "YS_GLSL_FOG_CALCULATION_IN_VERTEXSHADER.glsl"
+#ifdef YSGLSL_VERTEX_FOG
+	if(0.0<fogDensity)
+	{
+		MIDP float fogD=fogDensity*abs(-vertexInView.z*fogEnabled);
+		fogFactor=clamp(exp(-fogD*fogD),0.0,1.0);
+	}
+	else
+	{
+		fogFactor=1.0;
+	}
+#else
+	fogZ=-vertexInView.z*fogEnabled;
+#endif
 	#include "YS_GLSL_ZOFFSET_IN_VERTEXSHADER.glsl"
 }

@@ -88,6 +88,10 @@ struct YsGLSL3DRenderer *YsGLSLSharedMonoColorPerPixShading3DRenderer(void);
 /*! This function returns a pointer to the shared VariColorPerVtxShading3DRenderer */
 struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerVtxShading3DRenderer(void);
 
+/*! Returns the shared per-vertex shaded renderer without alpha discard.
+    This renderer is only valid for fully opaque geometry. */
+struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerVtxShading3DRendererOpaque(void);
+
 /*! This function returns a pointer to the shared VariColorPerPixShading3DRenderer */
 struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerPixShading3DRenderer(void);
 
@@ -150,6 +154,14 @@ YSRESULT YsGLSLSetShared3DRendererSpecularExponent(const GLfloat exponent);
 
 /*! This function sets the view port dimension to all applicable shared 3D renderers. */
 YSRESULT YsGLSLSetShared3DRendererViewPortDimension(const GLfloat wid,const GLfloat hei);
+
+/*! Apply shadow-map uniforms to every shaded renderer.  GLES2 scenery uses the
+    per-vertex program, while clouds/explosions still use the per-pixel program;
+    updating only one of them leaves the other sampling an unbound texture. */
+YSRESULT YsGLSLSetShared3DRendererShadowMapMode(int shadowMapId,int shadowMapMode);
+YSRESULT YsGLSLSetShared3DRendererShadowMap(
+    int shadowMapId,int shadowMapMode,int textureIdent,const GLfloat tfm[16],
+    GLfloat lightDistOffset,GLfloat lightDistScale);
 
 
 /*! This function returns a pointer to the shared Plain2DRenderer */

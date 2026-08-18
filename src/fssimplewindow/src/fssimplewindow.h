@@ -224,7 +224,7 @@ FSKEY_NUM_KEYCODE
 			#endif
 			#include <GL/gl.h>
 			#include <GL/glu.h>
-		#elif ((defined(WINAPI_FAMILY) && WINAPI_FAMILY==WINAPI_FAMILY_APP)) || defined(__ANDROID__)
+		#elif ((defined(WINAPI_FAMILY) && WINAPI_FAMILY==WINAPI_FAMILY_APP)) || defined(__ANDROID__) || defined(YS_USE_OPENGL_ES2)
 			#include <GLES2/gl2.h>
 			#include <GLES2/gl2ext.h>
 			#define YS_GL_ES2
@@ -234,6 +234,10 @@ FSKEY_NUM_KEYCODE
 			#include <GL/glu.h>
 			#include <GL/glext.h>
 		#else
+			#ifndef GL_SILENCE_DEPRECATION
+				#define GL_SILENCE_DEPRECATION
+			#endif
+
 		    #include <TargetConditionals.h>
 		    #if TARGET_OS_EMBEDDED!=0 || TARGET_OS_IPHONE!=0 || TARGET_OS_IPHONE_SIMULATOR!=0
 				#include <OpenGLES/ES2/gl.h>
@@ -415,6 +419,24 @@ void FsRegisterPollDeviceCallBack(void (*callback)(void *),void *param);
 void FsGetWindowSize(int &wid,int &hei);
 void FsGetWindowPosition(int &x0,int &y0);
 void FsSetWindowTitle(const char windowTitle[]);
+
+void FsShowMouseCursor(int showFlag);
+int FsIsMouseCursorVisible(void);
+
+/* Nonzero while a game pad is driving the mouse cursor for menus.  The caller
+   must not let the same pad drive an analog axis at the same time. */
+int FsIsGamepadMenuMode(void);
+
+/* While the pad's throttle gate is held, one stick meters throttle instead of
+   steering.  Returns the joystick axis that must be held at centre for the
+   duration, or -1 when every axis is free. */
+int FsGetSuppressedJoyAxis(void);
+
+/* Nonzero once the player has asked to quit from the pad.  A handheld has no
+   window close button, so the application must poll this and shut itself down
+   through its own exit path. */
+int FsIsQuitRequested(void);
+
 void FsPollDevice(void);
 void FsSleep(int ms);
 long long int FsPassedTime(void);

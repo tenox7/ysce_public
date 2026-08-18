@@ -43,7 +43,7 @@ void main()
 
 		// This if-statement improved the frame rate from 38+ to 55+ in ThinkPad X250.
 		// I have a serious doubt about the suggestion that if-statement should be avoided all together in fragment shaders.
-		if(0.999<inVolume[i])
+		if(0.999<inVolume[i] && 0.5<useShadowMap[i])
 		{
 			HIGHP float shadowDepth=texture2D(shadowMapTexture[i],shadowCoord[i].xy).r;
 			inShadow[i]=useShadowMap[i]*inVolume[i]*step(shadowDepth,shadowCoord[i].z);
