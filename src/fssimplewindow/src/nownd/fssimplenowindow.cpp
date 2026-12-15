@@ -653,4 +653,3 @@ int FsGetNativeTextInputEvent(void)
 {
 	return FSNATIVETEXTEVENT_NONE;
 }
-
