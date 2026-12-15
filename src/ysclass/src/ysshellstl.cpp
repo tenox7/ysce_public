@@ -50,8 +50,11 @@ static float YsGetFloat(const unsigned char dat[])
 	intelOrMotorola=(char *)(&a);
 	if(intelOrMotorola[0]==0x7f)
 	{
-		// For Intel chip
-		return *((float *)dat);
+		// For Intel chip (memcpy: binary STL records are 50 bytes, so dat is
+		// often unaligned, which faults on ARM VFP loads)
+		float f;
+		memcpy(&f,dat,sizeof(f));
+		return f;
 	}
 	else
 	{
@@ -61,7 +64,9 @@ static float YsGetFloat(const unsigned char dat[])
 		conv[1]=dat[2];
 		conv[2]=dat[1];
 		conv[3]=dat[0];
-		return *((float *)conv);
+		float f;
+		memcpy(&f,conv,sizeof(f));
+		return f;
 	}
 }
 
