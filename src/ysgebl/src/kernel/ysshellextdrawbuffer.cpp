@@ -56,7 +56,10 @@ void YsShellExtDrawingBuffer::ResetTemporaryConstEdgeColor(const YsShellExt &shl
 	temporaryCeColor.CleanUp();
 }
 
-
+YsShellExtDrawingBuffer::~YsShellExtDrawingBuffer()
+{
+	delete remakePolygonBufferTaskThread;
+}
 YsShellExtDrawingBuffer::YsShellExtDrawingBuffer()
 {
 	viewPortEnabled=YSFALSE;
@@ -68,6 +71,8 @@ YsShellExtDrawingBuffer::YsShellExtDrawingBuffer()
 
 	drawBackFaceInDifferentColor=YSTRUE;
 	backFaceColor.SetIntRGB(128,16,16);
+
+	remakePolygonBufferTaskThread = nullptr;
 }
 
 void YsShellExtDrawingBuffer::EnableViewPort(void)
@@ -214,68 +219,66 @@ void YsShellExtDrawingBuffer::RemakeSelectedVertexBuffer(const class YsShellExt 
 
 ////////////////////////////////////////////////////////////
 
-class YsShellExtDrawingBuffer::RemakePolygonBufferTask : public YsTask
+
+void YsShellExtDrawingBuffer::RemakePolygonBufferTask::CleanupIdxAndHd(void)
 {
-public:
-	// Output
-	YsGLVertexBuffer normalEdgePosBuffer;
-	YsArray <int> normalEdgeIdxBuffer;
-	YsGLVertexBuffer shrunkEdgePosBuffer;
-	YsArray <int> shrunkEdgeIdxBuffer;
+	normalEdgeIdxBuffer.CleanUp();
+	shrunkEdgeIdxBuffer.CleanUp();
+	solidShadedIdxBuffer.CleanUp();
+	solidUnshadedIdxBuffer.CleanUp();
+	trspShadedIdxBuffer.CleanUp();
+	trspUnshadedIdxBuffer.CleanUp();
+	backFaceIdxBuffer.CleanUp();
+	invisibleButPickablePolygonIdxBuffer.CleanUp();
 
-	YsGLVertexBuffer solidShadedVtxBuffer;
-	YsGLNormalBuffer solidShadedNomBuffer;
-	YsGLColorBuffer solidShadedColBuffer;
-	YsArray <int> solidShadedIdxBuffer;
+	edVtHdArray.CleanUp();
+	plHdArray.CleanUp();
 
-	YsGLVertexBuffer solidUnshadedVtxBuffer;
-	YsGLColorBuffer solidUnshadedColBuffer;
-	YsArray <int> solidUnshadedIdxBuffer;
+	SetIdle();
+}
 
-	YsGLVertexBuffer trspShadedVtxBuffer;
-	YsGLNormalBuffer trspShadedNomBuffer;
-	YsGLColorBuffer trspShadedColBuffer;
-	YsArray <int> trspShadedIdxBuffer;
 
-	YsGLVertexBuffer trspUnshadedVtxBuffer;
-	YsGLColorBuffer trspUnshadedColBuffer;
-	YsArray <int> trspUnshadedIdxBuffer;
+void YsShellExtDrawingBuffer::RemakePolygonBufferTask::Cleanup(void)
+{
+	normalEdgePosBuffer.CleanUp();
+	normalEdgeIdxBuffer.CleanUp();
+	shrunkEdgePosBuffer.CleanUp();
+	shrunkEdgeIdxBuffer.CleanUp();
 
-	YsGLVertexBuffer backFaceVtxBuffer;
-	YsGLColorBuffer backFaceColBuffer;
-	YsArray <int> backFaceIdxBuffer;
+	solidShadedVtxBuffer.CleanUp();
+	solidShadedNomBuffer.CleanUp();
+	solidShadedColBuffer.CleanUp();
+	solidShadedIdxBuffer.CleanUp();
 
-	YsGLVertexBuffer invisibleButPickablePolygonVtxBuffer;
-	YsArray <int> invisibleButPickablePolygonIdxBuffer;
+	solidUnshadedVtxBuffer.CleanUp();
+	solidUnshadedColBuffer.CleanUp();
+	solidUnshadedIdxBuffer.CleanUp();
 
-	YsGLVertexBuffer lightVtxBuffer;
-	YsGLColorBuffer lightColBuffer;
-	YsGLPointSizeBuffer lightSizeBuffer;
+	trspShadedVtxBuffer.CleanUp();
+	trspShadedNomBuffer.CleanUp();
+	trspShadedColBuffer.CleanUp();
+	trspShadedIdxBuffer.CleanUp();
 
-	// Input
-	YsArray <YsShellVertexHandle> edVtHdArray;
-	YsArray <YsShellPolygonHandle> plHdArray;
-	const YsShellExtDrawingBuffer::ShapeInfo *shapeInfoPtr;
-	const YsShellExtDrawingBuffer *drawingBuffer;
-	double polygonShrinkRatioForPicking;
-	YSBOOL viewPortEnabled;
-	YsVec3 viewPort[2];
-	YSBOOL crossSectionEnabled;
-	YsPlane crossSection;
-	YSBOOL drawBackFaceInDifferentColor;
-	YsColor backFaceColor;
-	const YsHashTable <YsVec3> *vtxNomHashPtr;
+	trspUnshadedVtxBuffer.CleanUp();
+	trspUnshadedColBuffer.CleanUp();
+	trspUnshadedIdxBuffer.CleanUp();
 
-	virtual void Run(void);  // Implementation of the thread task.
+	backFaceVtxBuffer.CleanUp();
+	backFaceColBuffer.CleanUp();
+	backFaceIdxBuffer.CleanUp();
 
-	void AddPolygonFragment(
-	    const YsShellExtDrawingBuffer::ShapeInfo &shapeInfo,
-	    YsShellPolygonHandle plHd,const YsVec3 &defNom,const YsHashTable <YsVec3> &vtxNomHash,const YsShellVertexHandle triVtHd[3],YSBOOL flatShaded,
-	    YSBOOL addAsBackFace);
-	void AddPolygonFragment(
-	    const YsVec3 plVtPos[3],const YsVec3 plVtNom[3],unsigned int index,const YsColor &col,YSBOOL lighting,
-	    YSBOOL addAsBackFace,YSBOOL invisibleButPickable);
-};
+	invisibleButPickablePolygonVtxBuffer.CleanUp();
+	invisibleButPickablePolygonIdxBuffer.CleanUp();
+
+	lightVtxBuffer.CleanUp();
+	lightColBuffer.CleanUp();
+	lightSizeBuffer.CleanUp();
+
+	edVtHdArray.CleanUp();
+	plHdArray.CleanUp();
+
+	SetIdle();
+}
 
 void YsShellExtDrawingBuffer::RemakePolygonBufferTask::Run(void)
 {
@@ -623,32 +626,17 @@ void YsShellExtDrawingBuffer::RemakePolygonBufferTask::AddPolygonFragment(
 	}
 }
 
-void YsShellExtDrawingBuffer::RemakePolygonBuffer(const class YsShellExt &shl,const double polygonShrinkRatioForPicking)
-{
-	ShapeInfo shapeInfo;
-	shapeInfo.shlExtPtr=&shl;
-	shapeInfo.modPtr=nullptr;
-	if (YS_RUN_PARALLEL)
-	{
-		RemakePolygonBuffer(shapeInfo, polygonShrinkRatioForPicking);
-	}
-	else
-	{
-		RemakePolygonBufferSingleThreaded(shapeInfo, polygonShrinkRatioForPicking);
-	}
-}
-
-void YsShellExtDrawingBuffer::RemakePolygonBufferSingleThreaded(const class YsShellExt& shl, const double polygonShrinkRatioForPicking)
+void YsShellExtDrawingBuffer::RemakePolygonBuffer(const class YsShellExt& shl, const double polygonShrinkRatioForPicking)
 {
 	ShapeInfo shapeInfo;
 	shapeInfo.shlExtPtr = &shl;
 	shapeInfo.modPtr = nullptr;
-	RemakePolygonBufferSingleThreaded(shapeInfo, polygonShrinkRatioForPicking);
+	RemakePolygonBuffer(shapeInfo, polygonShrinkRatioForPicking);
 }
 
 //creates a single RemakePolygonBuffer task and runs it on the calling thread
 //(RemakePolygonBuffer spawns a lot of std::threads which seem to be causing performance issues)
-void YsShellExtDrawingBuffer::RemakePolygonBufferSingleThreaded(const ShapeInfo& shapeInfo, const double polygonShrinkRatioForPicking)
+void YsShellExtDrawingBuffer::RemakePolygonBuffer(const ShapeInfo& shapeInfo, const double polygonShrinkRatioForPicking)
 {
 	const auto& shl = *shapeInfo.shlExtPtr;
 
@@ -687,8 +675,6 @@ void YsShellExtDrawingBuffer::RemakePolygonBufferSingleThreaded(const ShapeInfo&
 	lightColBuffer.CleanUp();
 	lightSizeBuffer.CleanUp();
 
-	YsShellExtDrawingBuffer::RemakePolygonBufferTask task;
-
 	if (YSTRUE == shl.IsSearchEnabled())
 	{
 		for (YsShellEdgeEnumHandle edHd = NULL; YSOK == shl.MoveToNextEdge(edHd); )
@@ -696,7 +682,7 @@ void YsShellExtDrawingBuffer::RemakePolygonBufferSingleThreaded(const ShapeInfo&
 			YsShellVertexHandle edVtHd[2];
 			shl.GetEdge(edVtHd[0], edVtHd[1], edHd);
 
-			task.edVtHdArray.Append(2, edVtHd);
+			remakePolygonBufferTask.edVtHdArray.Append(2, edVtHd);
 		}
 	}
 	else
@@ -708,7 +694,7 @@ void YsShellExtDrawingBuffer::RemakePolygonBufferSingleThreaded(const ShapeInfo&
 			{
 				YsShellVertexHandle edVtHd[2] = { plVtHd[idx],plVtHd.GetCyclic(idx + 1) };
 
-				task.edVtHdArray.Append(2, edVtHd);
+				remakePolygonBufferTask.edVtHdArray.Append(2, edVtHd);
 			}
 		}
 	}
@@ -717,215 +703,68 @@ void YsShellExtDrawingBuffer::RemakePolygonBufferSingleThreaded(const ShapeInfo&
 	{
 		MakeVertexNormalCache(vtxNomHash, shl);
 
-		task.shapeInfoPtr = &shapeInfo;
-		task.polygonShrinkRatioForPicking = polygonShrinkRatioForPicking;
-		task.viewPortEnabled = viewPortEnabled;
-		task.viewPort[0] = viewPort[0];
-		task.viewPort[1] = viewPort[1];
-		task.crossSectionEnabled = crossSectionEnabled;
-		task.crossSection = crossSection;
-		task.drawingBuffer = this;
-		task.drawBackFaceInDifferentColor = drawBackFaceInDifferentColor;
-		task.backFaceColor = backFaceColor;
-		task.vtxNomHashPtr = &vtxNomHash;
+		remakePolygonBufferTask.shapeInfoPtr = &shapeInfo;
+		remakePolygonBufferTask.polygonShrinkRatioForPicking = polygonShrinkRatioForPicking;
+		remakePolygonBufferTask.viewPortEnabled = viewPortEnabled;
+		remakePolygonBufferTask.viewPort[0] = viewPort[0];
+		remakePolygonBufferTask.viewPort[1] = viewPort[1];
+		remakePolygonBufferTask.crossSectionEnabled = crossSectionEnabled;
+		remakePolygonBufferTask.crossSection = crossSection;
+		remakePolygonBufferTask.drawingBuffer = this;
+		remakePolygonBufferTask.drawBackFaceInDifferentColor = drawBackFaceInDifferentColor;
+		remakePolygonBufferTask.backFaceColor = backFaceColor;
+		remakePolygonBufferTask.vtxNomHashPtr = &vtxNomHash;
 
 		for (YsShellPolygonHandle plHd = NULL; YSOK == shl.MoveToNextPolygon(plHd); )
 		{
-			task.plHdArray.Append(plHd);
+			remakePolygonBufferTask.plHdArray.Append(plHd);
 		}
 	}
-
-	task.StartLocal();
-
-	normalEdgePosBuffer.AddAndCleanUpIncoming(task.normalEdgePosBuffer);
-	normalEdgeIdxBuffer.Append(task.normalEdgeIdxBuffer);
-	shrunkEdgePosBuffer.AddAndCleanUpIncoming(task.shrunkEdgePosBuffer);
-	shrunkEdgeIdxBuffer.Append(task.shrunkEdgeIdxBuffer);
-
-	solidShadedVtxBuffer.AddAndCleanUpIncoming(task.solidShadedVtxBuffer);
-	solidShadedNomBuffer.AddAndCleanUpIncoming(task.solidShadedNomBuffer);
-	solidShadedColBuffer.AddAndCleanUpIncoming(task.solidShadedColBuffer);
-	solidShadedIdxBuffer.Append(task.solidShadedIdxBuffer);
-
-	solidUnshadedVtxBuffer.AddAndCleanUpIncoming(task.solidUnshadedVtxBuffer);
-	solidUnshadedColBuffer.AddAndCleanUpIncoming(task.solidUnshadedColBuffer);
-	solidUnshadedIdxBuffer.Append(task.solidUnshadedIdxBuffer);
-
-	trspShadedVtxBuffer.AddAndCleanUpIncoming(task.trspShadedVtxBuffer);
-	trspShadedNomBuffer.AddAndCleanUpIncoming(task.trspShadedNomBuffer);
-	trspShadedColBuffer.AddAndCleanUpIncoming(task.trspShadedColBuffer);
-	trspShadedIdxBuffer.Append(task.trspShadedIdxBuffer);
-
-	backFaceVtxBuffer.AddAndCleanUpIncoming(task.backFaceVtxBuffer);
-	backFaceColBuffer.AddAndCleanUpIncoming(task.backFaceColBuffer);
-	backFaceIdxBuffer.Append(task.backFaceIdxBuffer);
-
-	trspUnshadedVtxBuffer.AddAndCleanUpIncoming(task.trspUnshadedVtxBuffer);
-	trspUnshadedColBuffer.AddAndCleanUpIncoming(task.trspUnshadedColBuffer);
-	trspUnshadedIdxBuffer.Append(task.trspUnshadedIdxBuffer);
-
-	invisibleButPickablePolygonVtxBuffer.AddAndCleanUpIncoming(task.invisibleButPickablePolygonVtxBuffer);
-	invisibleButPickablePolygonIdxBuffer.Append(task.invisibleButPickablePolygonIdxBuffer);
-
-	lightVtxBuffer.AddAndCleanUpIncoming(task.lightVtxBuffer);
-	lightColBuffer.AddAndCleanUpIncoming(task.lightColBuffer);
-	lightSizeBuffer.AddAndCleanUpIncoming(task.lightSizeBuffer);
-}
-
-void YsShellExtDrawingBuffer::RemakePolygonBuffer(const ShapeInfo &shapeInfo,const double polygonShrinkRatioForPicking)
-{
-	const auto &shl=*shapeInfo.shlExtPtr;
-
-	normalEdgePosBuffer.CleanUp();
-	normalEdgeIdxBuffer.CleanUp();
-	shrunkEdgePosBuffer.CleanUp();
-	shrunkEdgeIdxBuffer.CleanUp();
-
-	// See ysdnmgl2.0.cpp
-	solidShadedVtxBuffer.CleanUp();
-	solidShadedNomBuffer.CleanUp();
-	solidShadedColBuffer.CleanUp();
-	solidShadedIdxBuffer.CleanUp();
-
-	solidUnshadedVtxBuffer.CleanUp();
-	solidUnshadedColBuffer.CleanUp();
-	solidUnshadedIdxBuffer.CleanUp();
-
-	trspShadedVtxBuffer.CleanUp();
-	trspShadedNomBuffer.CleanUp();
-	trspShadedColBuffer.CleanUp();
-	trspShadedIdxBuffer.CleanUp();
-
-	trspUnshadedVtxBuffer.CleanUp();
-	trspUnshadedColBuffer.CleanUp();
-	trspUnshadedIdxBuffer.CleanUp();
-
-	backFaceVtxBuffer.CleanUp();
-	backFaceColBuffer.CleanUp();
-	backFaceIdxBuffer.CleanUp();
-
-	invisibleButPickablePolygonVtxBuffer.CleanUp();
-	invisibleButPickablePolygonIdxBuffer.CleanUp();
-
-	lightVtxBuffer.CleanUp();
-	lightColBuffer.CleanUp();
-	lightSizeBuffer.CleanUp();
-
-
-	int nThread=(int)std::thread::hardware_concurrency();
-	if(0==nThread)
+	if (YS_RUN_PARALLEL)
 	{
-		nThread=4;
-	}
-	YsArray <YsShellExtDrawingBuffer::RemakePolygonBufferTask,32> taskArray(nThread,NULL);
-	YsArray <YsTask *,32> taskPtrArray(nThread,NULL);
-
-	if(YSTRUE==shl.IsSearchEnabled())
-	{
-		int taskIdx=0;
-		for(YsShellEdgeEnumHandle edHd=NULL; YSOK==shl.MoveToNextEdge(edHd); )
-		{
-			YsShellVertexHandle edVtHd[2];
-			shl.GetEdge(edVtHd[0],edVtHd[1],edHd);
-
-			taskArray[taskIdx].edVtHdArray.Append(2,edVtHd);
-			++taskIdx;
-			if(nThread<=taskIdx)
-			{
-				taskIdx=0;
-			}
-		}
+		remakePolygonBufferTaskThread = new std::thread(RemakePolygonBufferTask::Start, &remakePolygonBufferTask);
+		remakePolygonBufferTaskThread->join();
 	}
 	else
 	{
-		int taskIdx=0;
-		for(auto plHd : shl.AllPolygon())
-		{
-			auto plVtHd=shl.GetPolygonVertex(plHd);
-			for(YSSIZE_T idx=0; idx<plVtHd.GetN(); ++idx)
-			{
-				YsShellVertexHandle edVtHd[2]={plVtHd[idx],plVtHd.GetCyclic(idx+1)};
-
-				taskArray[taskIdx].edVtHdArray.Append(2,edVtHd);
-				++taskIdx;
-				if(nThread<=taskIdx)
-				{
-					taskIdx=0;
-				}
-			}
-		}
+		remakePolygonBufferTask.StartLocal();
 	}
 
-	YsHashTable <YsVec3> vtxNomHash;
-	{
-		MakeVertexNormalCache(vtxNomHash,shl);
+	normalEdgePosBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.normalEdgePosBuffer);
+	normalEdgeIdxBuffer.Append(remakePolygonBufferTask.normalEdgeIdxBuffer);
+	shrunkEdgePosBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.shrunkEdgePosBuffer);
+	shrunkEdgeIdxBuffer.Append(remakePolygonBufferTask.shrunkEdgeIdxBuffer);
 
-		for(int i=0; i<nThread; ++i)
-		{
-			taskArray[i].shapeInfoPtr=&shapeInfo;
-			taskArray[i].polygonShrinkRatioForPicking=polygonShrinkRatioForPicking;
-			taskArray[i].viewPortEnabled=viewPortEnabled;
-			taskArray[i].viewPort[0]=viewPort[0];
-			taskArray[i].viewPort[1]=viewPort[1];
-			taskArray[i].crossSectionEnabled=crossSectionEnabled;
-			taskArray[i].crossSection=crossSection;
-			taskArray[i].drawingBuffer=this;
-			taskArray[i].drawBackFaceInDifferentColor=drawBackFaceInDifferentColor;
-			taskArray[i].backFaceColor=backFaceColor;
-			taskArray[i].vtxNomHashPtr=&vtxNomHash;
-			taskPtrArray[i]=&taskArray[i];
-		}
+	solidShadedVtxBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.solidShadedVtxBuffer);
+	solidShadedNomBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.solidShadedNomBuffer);
+	solidShadedColBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.solidShadedColBuffer);
+	solidShadedIdxBuffer.Append(remakePolygonBufferTask.solidShadedIdxBuffer);
 
-		int idx=0;
-		for(YsShellPolygonHandle plHd=NULL; YSOK==shl.MoveToNextPolygon(plHd); )
-		{
-			taskArray[idx].plHdArray.Append(plHd);
-			++idx;
-			if(nThread<=idx)
-			{
-				idx=0;
-			}
-		}
-	}
+	solidUnshadedVtxBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.solidUnshadedVtxBuffer);
+	solidUnshadedColBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.solidUnshadedColBuffer);
+	solidUnshadedIdxBuffer.Append(remakePolygonBufferTask.solidUnshadedIdxBuffer);
 
-	YsRunTaskParallel(taskPtrArray);
+	trspShadedVtxBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.trspShadedVtxBuffer);
+	trspShadedNomBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.trspShadedNomBuffer);
+	trspShadedColBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.trspShadedColBuffer);
+	trspShadedIdxBuffer.Append(remakePolygonBufferTask.trspShadedIdxBuffer);
 
-	for(int i=0; i<nThread; ++i)
-	{
-		normalEdgePosBuffer.AddAndCleanUpIncoming(taskArray[i].normalEdgePosBuffer);
-		normalEdgeIdxBuffer.Append(taskArray[i].normalEdgeIdxBuffer);
-		shrunkEdgePosBuffer.AddAndCleanUpIncoming(taskArray[i].shrunkEdgePosBuffer);
-		shrunkEdgeIdxBuffer.Append(taskArray[i].shrunkEdgeIdxBuffer);
+	backFaceVtxBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.backFaceVtxBuffer);
+	backFaceColBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.backFaceColBuffer);
+	backFaceIdxBuffer.Append(remakePolygonBufferTask.backFaceIdxBuffer);
 
-		solidShadedVtxBuffer.AddAndCleanUpIncoming(taskArray[i].solidShadedVtxBuffer);
-		solidShadedNomBuffer.AddAndCleanUpIncoming(taskArray[i].solidShadedNomBuffer);
-		solidShadedColBuffer.AddAndCleanUpIncoming(taskArray[i].solidShadedColBuffer);
-		solidShadedIdxBuffer.Append(taskArray[i].solidShadedIdxBuffer);
+	trspUnshadedVtxBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.trspUnshadedVtxBuffer);
+	trspUnshadedColBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.trspUnshadedColBuffer);
+	trspUnshadedIdxBuffer.Append(remakePolygonBufferTask.trspUnshadedIdxBuffer);
 
-		solidUnshadedVtxBuffer.AddAndCleanUpIncoming(taskArray[i].solidUnshadedVtxBuffer);
-		solidUnshadedColBuffer.AddAndCleanUpIncoming(taskArray[i].solidUnshadedColBuffer);
-		solidUnshadedIdxBuffer.Append(taskArray[i].solidUnshadedIdxBuffer);
+	invisibleButPickablePolygonVtxBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.invisibleButPickablePolygonVtxBuffer);
+	invisibleButPickablePolygonIdxBuffer.Append(remakePolygonBufferTask.invisibleButPickablePolygonIdxBuffer);
 
-		trspShadedVtxBuffer.AddAndCleanUpIncoming(taskArray[i].trspShadedVtxBuffer);
-		trspShadedNomBuffer.AddAndCleanUpIncoming(taskArray[i].trspShadedNomBuffer);
-		trspShadedColBuffer.AddAndCleanUpIncoming(taskArray[i].trspShadedColBuffer);
-		trspShadedIdxBuffer.Append(taskArray[i].trspShadedIdxBuffer);
+	lightVtxBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.lightVtxBuffer);
+	lightColBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.lightColBuffer);
+	lightSizeBuffer.AddAndCleanUpIncoming(remakePolygonBufferTask.lightSizeBuffer);
 
-		backFaceVtxBuffer.AddAndCleanUpIncoming(taskArray[i].backFaceVtxBuffer);
-		backFaceColBuffer.AddAndCleanUpIncoming(taskArray[i].backFaceColBuffer);
-		backFaceIdxBuffer.Append(taskArray[i].backFaceIdxBuffer);
-
-		trspUnshadedVtxBuffer.AddAndCleanUpIncoming(taskArray[i].trspUnshadedVtxBuffer);
-		trspUnshadedColBuffer.AddAndCleanUpIncoming(taskArray[i].trspUnshadedColBuffer);
-		trspUnshadedIdxBuffer.Append(taskArray[i].trspUnshadedIdxBuffer);
-
-		invisibleButPickablePolygonVtxBuffer.AddAndCleanUpIncoming(taskArray[i].invisibleButPickablePolygonVtxBuffer);
-		invisibleButPickablePolygonIdxBuffer.Append(taskArray[i].invisibleButPickablePolygonIdxBuffer);
-
-		lightVtxBuffer.AddAndCleanUpIncoming(taskArray[i].lightVtxBuffer);
-		lightColBuffer.AddAndCleanUpIncoming(taskArray[i].lightColBuffer);
-		lightSizeBuffer.AddAndCleanUpIncoming(taskArray[i].lightSizeBuffer);
-	}
+	remakePolygonBufferTask.CleanupIdxAndHd();
 }
 
 void YsShellExtDrawingBuffer::AddPolygonAsLight(const class YsShellExt &shl,const double lightSize)
