@@ -56,7 +56,7 @@ class YsShellExtDrawingBuffer
 			}
 		};
 
-		class YsShellExtDrawingBuffer::RemakePolygonBufferTask : public YsTask
+		class RemakePolygonBufferTask : public YsTask
 		{
 		public:
 			// Output
