@@ -73,12 +73,16 @@ varying HIGHP vec3 texCoordOut;
 uniform bool useZOffset;
 uniform  MIDP  float zOffset;
 
-// Variables for fog
+// Opaque geometry uses a fog factor calculated once per vertex.  Transparent
+// geometry keeps exact per-fragment exponential fog.
 uniform  MIDP  float fogEnabled;
 uniform  MIDP  float fogDensity;
 uniform  LOWP  vec4  fogColor;
-varying  HIGHP float fogZ;
-
+#ifdef YSGLSL_VERTEX_FOG
+	varying  MIDP float fogFactor;
+#else
+	varying  HIGHP float fogZ;
+#endif
 uniform MIDP float lightEnabled[YSGLSL_MAX_NUM_LIGHT];
 uniform HIGHP vec4 lightPos[YSGLSL_MAX_NUM_LIGHT];
 uniform LOWP vec3 lightColor[YSGLSL_MAX_NUM_LIGHT];
@@ -101,6 +105,17 @@ LOWP vec4 YsCalculateStandardLighting(
 
 	for(int lightNo=0; lightNo<YSGLSL_MAX_NUM_LIGHT; lightNo++)
 	{
+		// Disabled lights used to be multiplied out by lightEnabled at the end, which still
+		// paid for two normalize and a pow per light.  On a Mali-G31 that is seven wasted
+		// light evaluations per fragment; the branch is uniform so it costs nothing.
+		// (GL_ES only: desktop GL keeps the original path.)
+#ifdef GL_ES
+		if(lightEnabled[lightNo]<=0.0)
+		{
+			continue;
+		}
+#endif
+
 		MIDP float diffuseIntensity=lightCoeff*max(dot(nomLocal,lightPos[lightNo].xyz),0.0);
 		HIGHP vec3 unitVecToCamera=normalize(vecToCamera);
 		HIGHP vec3 mid=normalize(lightPos[lightNo].xyz+unitVecToCamera);
@@ -177,8 +192,19 @@ void main()
 		texCoordOut[2]=0.0;
 	}
 
-		fogZ=-vertexInView.z*fogEnabled;
-
+#ifdef YSGLSL_VERTEX_FOG
+	if(0.0<fogDensity)
+	{
+		MIDP float fogD=fogDensity*abs(-vertexInView.z*fogEnabled);
+		fogFactor=clamp(exp(-fogD*fogD),0.0,1.0);
+	}
+	else
+	{
+		fogFactor=1.0;
+	}
+#else
+	fogZ=-vertexInView.z*fogEnabled;
+#endif
 	if(true==useZOffset)
 	{
 		gl_Position.z+=zOffset*gl_Position[3];

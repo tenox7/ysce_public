@@ -30,6 +30,7 @@ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <stdlib.h>
 
 #include "ysglslsharedrenderer.h"
+#include "ysglstatecache.h"
 
 // static struct YsGLSL3DRenderer *ysGLSLFlat3DRenderer=NULL;
 static struct YsGLSL3DRenderer *ysGLSLVariColorBillBoard3DRenderer=NULL;
@@ -42,6 +43,7 @@ static struct YsGLSL3DRenderer *ysGLSLVariColor3DRenderer=NULL;
 // static struct YsGLSL3DRenderer *ysGLSLMonoColorPerVtxShadingWithTexCoord3DRenderer=NULL;
 // static struct YsGLSL3DRenderer *ysGLSLMonoColorPerPixShadingWithTexCoord3DRenderer=NULL;
 static struct YsGLSL3DRenderer *ysGLSLVariColorPerVtxShading3DRenderer=NULL;
+static struct YsGLSL3DRenderer *ysGLSLVariColorPerVtxShading3DRendererOpaque=NULL;
 static struct YsGLSL3DRenderer *ysGLSLVariColorPerPixShading3DRenderer=NULL;
 static struct YsGLSL3DRenderer *ysGLSLVariColorPerVtxShadingWithTexCoord3DRenderer=NULL;
 static struct YsGLSL3DRenderer *ysGLSLVariColorPerPixShadingWithTexCoord3DRenderer=NULL;
@@ -82,6 +84,7 @@ static struct YsGLSL3DRenderer **GetAll3DRenderer(void)
 // 	PushRenderer(&i,all3dRenderer,ysGLSLMonoColorPerVtxShadingWithTexCoord3DRenderer);
 // 	PushRenderer(&i,all3dRenderer,ysGLSLMonoColorPerPixShadingWithTexCoord3DRenderer);
 	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerVtxShading3DRenderer);
+	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerVtxShading3DRendererOpaque);
 	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerPixShading3DRenderer);
 	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerVtxShadingWithTexCoord3DRenderer);
 	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerPixShadingWithTexCoord3DRenderer);
@@ -110,6 +113,7 @@ static struct YsGLSL3DRenderer **GetAll3DRendererWithLight(void)
 // 	PushRenderer(&i,all3dRenderer,ysGLSLMonoColorPerVtxShadingWithTexCoord3DRenderer);
 // 	PushRenderer(&i,all3dRenderer,ysGLSLMonoColorPerPixShadingWithTexCoord3DRenderer);
 	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerVtxShading3DRenderer);
+	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerVtxShading3DRendererOpaque);
 	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerPixShading3DRenderer);
 	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerVtxShadingWithTexCoord3DRenderer);
 	PushRenderer(&i,all3dRenderer,ysGLSLVariColorPerPixShadingWithTexCoord3DRenderer);
@@ -171,6 +175,14 @@ YSRESULT YsGLSLCreateSharedRenderer(void)
 	{
 		ysGLSLVariColorPerVtxShading3DRenderer=YsGLSLCreateVariColorPerVtxShading3DRenderer();
 	}
+#ifdef YS_GL_ES2
+	// Only the OpenGL ES 2 (handheld) draw path uses the opaque renderer.  Desktop GL
+	// does not build it, so it gets no extra program and no extra uniform updates.
+	if(NULL==ysGLSLVariColorPerVtxShading3DRendererOpaque)
+	{
+		ysGLSLVariColorPerVtxShading3DRendererOpaque=YsGLSLCreateVariColorPerVtxShading3DRendererOpaque();
+	}
+#endif
 	if(NULL==ysGLSLVariColorPerPixShading3DRenderer)
 	{
 		ysGLSLVariColorPerPixShading3DRenderer=YsGLSLCreateVariColorPerPixShading3DRenderer();
@@ -226,6 +238,7 @@ YSRESULT YsGLSLSharedRendererLost(void)
 	ysGLSLFlashByPointSprite3DRenderer=NULL;
 	ysGLSLVariColor3DRenderer=NULL;
 	ysGLSLVariColorPerVtxShading3DRenderer=NULL;
+	ysGLSLVariColorPerVtxShading3DRendererOpaque=NULL;
 	ysGLSLVariColorPerPixShading3DRenderer=NULL;
 	ysGLSLVariColorPerVtxShadingWithTexCoord3DRenderer=NULL;
 	ysGLSLVariColorPerPixShadingWithTexCoord3DRenderer=NULL;
@@ -288,6 +301,11 @@ YSRESULT YsGLSLDeleteSharedRenderer(void)
 	{
 		YsGLSLDelete3DRenderer(ysGLSLVariColorPerVtxShading3DRenderer);
 		ysGLSLVariColorPerVtxShading3DRenderer=NULL;
+	}
+	if(NULL!=ysGLSLVariColorPerVtxShading3DRendererOpaque)
+	{
+		YsGLSLDelete3DRenderer(ysGLSLVariColorPerVtxShading3DRendererOpaque);
+		ysGLSLVariColorPerVtxShading3DRendererOpaque=NULL;
 	}
 	if(NULL!=ysGLSLVariColorPerPixShading3DRenderer)
 	{
@@ -390,6 +408,17 @@ struct YsGLSL3DRenderer *YsGLSLSharedMonoColorPerPixShading3DRenderer(void)
 struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerVtxShading3DRenderer(void)
 {
 	return ysGLSLVariColorPerVtxShading3DRenderer;
+}
+
+struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerVtxShading3DRendererOpaque(void)
+{
+	// Not created on desktop GL.  Fall back to the normal per-vertex renderer so that a
+	// caller never receives NULL.
+	if(NULL==ysGLSLVariColorPerVtxShading3DRendererOpaque)
+	{
+		return ysGLSLVariColorPerVtxShading3DRenderer;
+	}
+	return ysGLSLVariColorPerVtxShading3DRendererOpaque;
 }
 
 struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerPixShading3DRenderer(void)
@@ -734,6 +763,54 @@ YSRESULT YsGLSLSetShared3DRendererViewPortDimension(const GLfloat wid,const GLfl
 	{
 		YsGLSLUse3DRenderer(rendererArray[i]);
 		YsGLSLSet3DRendererViewportDimensionf(rendererArray[i],wid,hei);
+		YsGLSLEndUse3DRenderer(rendererArray[i]);
+	}
+
+	glUseProgram(prevProgramId);
+
+	return YSOK;
+}
+
+YSRESULT YsGLSLSetShared3DRendererShadowMapMode(int shadowMapId,int shadowMapMode)
+{
+	GLuint prevProgramId;
+	struct YsGLSL3DRenderer **rendererArray;
+	int i;
+
+	rendererArray=GetAll3DRendererWithLight();
+	glGetIntegerv(GL_CURRENT_PROGRAM,(GLint *)&prevProgramId);
+
+	for(i=0; NULL!=rendererArray[i]; ++i)
+	{
+		YsGLSLUse3DRenderer(rendererArray[i]);
+		YsGLSLSet3DRendererUniformShadowMapMode(rendererArray[i],shadowMapId,shadowMapMode);
+		YsGLSLEndUse3DRenderer(rendererArray[i]);
+	}
+
+	glUseProgram(prevProgramId);
+
+	return YSOK;
+}
+
+YSRESULT YsGLSLSetShared3DRendererShadowMap(
+    int shadowMapId,int shadowMapMode,int textureIdent,const GLfloat tfm[16],
+    GLfloat lightDistOffset,GLfloat lightDistScale)
+{
+	GLuint prevProgramId;
+	struct YsGLSL3DRenderer **rendererArray;
+	int i;
+
+	rendererArray=GetAll3DRendererWithLight();
+	glGetIntegerv(GL_CURRENT_PROGRAM,(GLint *)&prevProgramId);
+
+	for(i=0; NULL!=rendererArray[i]; ++i)
+	{
+		YsGLSLUse3DRenderer(rendererArray[i]);
+		YsGLSLSet3DRendererUniformShadowMapMode(rendererArray[i],shadowMapId,shadowMapMode);
+		YsGLSLSet3DRendererUniformShadowMapTexture(rendererArray[i],shadowMapId,textureIdent);
+		YsGLSLSet3DRendererUniformShadowMapTransformation(rendererArray[i],shadowMapId,tfm);
+		YsGLSLSet3DRendererUniformLightDistOffset(rendererArray[i],shadowMapId,lightDistOffset);
+		YsGLSLSet3DRendererUniformLightDistScaling(rendererArray[i],shadowMapId,lightDistScale);
 		YsGLSLEndUse3DRenderer(rendererArray[i]);
 	}
 

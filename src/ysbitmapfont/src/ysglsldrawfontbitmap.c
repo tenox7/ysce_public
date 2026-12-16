@@ -36,7 +36,7 @@ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include <ysglheader.h>
 
 
-#if defined(__APPLE__) && (TARGET_OS_EMBEDDED!=0 || TARGET_OS_IPHONE!=0 || TARGET_OS_IPHONE_SIMULATOR!=0)
+#if defined(YS_GL_ES2) || (defined(__APPLE__) && (TARGET_OS_EMBEDDED!=0 || TARGET_OS_IPHONE!=0 || TARGET_OS_IPHONE_SIMULATOR!=0))
 	#define YS_GLSL_LOWP "lowp "
 	#define YS_GLSL_MIDP "mediump "
 	#define YS_GLSL_HIGHP "highp "
@@ -70,6 +70,7 @@ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "ysglsldrawfontbitmap.h"
 #include "ysglfontdata.h"
+#include "ysglstatecache.h"
 
 
 // This shader program assumes the height of the font is greater or equal to the width.
@@ -146,9 +147,7 @@ static const char *uglyFontFragmentShaderSrc[]=
 //
 // Forget about it.  GLSL that comes with Mac OS 10.6 does not support gl_PointCoord.
 //
-	"uniform "YS_GLSL_MIDP" float viewportWid,viewportHei;\n",
 	"uniform sampler2D texture;\n",
-	"uniform bool windowCoord;\n",
 	"uniform "YS_GLSL_LOWP" vec4 color;\n",
 	"\n",
 	"varying "YS_GLSL_LOWP" vec2 texCoordOut;\n",
@@ -176,6 +175,7 @@ static const char *uglyFontFragmentShaderSrc[]=
 
 struct YsGLSLBitmapFontRenderer
 {
+	int programLinked;
 	int inUse;
 
 	int largeBitmapWid,largeBitmapHei;
@@ -261,6 +261,7 @@ struct YsGLSLBitmapFontRenderer *YsGLSLCreateBitmapFontRenderer(void)
 	};
 
 
+	renderer->programLinked=0;
 	renderer->inUse=0;
 
 	renderer->vertexShaderId=glCreateShader(GL_VERTEX_SHADER);
@@ -318,6 +319,7 @@ struct YsGLSLBitmapFontRenderer *YsGLSLCreateBitmapFontRenderer(void)
 	printf("Link Status %d Info Log Length %d\n",linkSta,infoLogLength);
 	glGetProgramInfoLog(renderer->programId,errMsgLen-1,&acquiredErrMsgLen,errMsg);
 	printf("Error Message: %s\n",errMsg);
+	renderer->programLinked=(0!=linkSta);
 
 
 	// Uniforms
@@ -408,17 +410,29 @@ GLuint YsGLSLUseBitmapFontRenderer(struct YsGLSLBitmapFontRenderer *renderer)
 	GLuint prevProgramId;
 	glGetIntegerv(GL_CURRENT_PROGRAM,(GLint *)&prevProgramId);
 
-	if(NULL!=renderer)
+	if(NULL!=renderer && 0!=renderer->programLinked)
 	{
 		if(0!=renderer->inUse)
 		{
 			printf("Warning!  Bitmap font renderer is already activated.\n");
 		}
 		glUseProgram(renderer->programId);
-		glEnableVertexAttribArray(renderer->attribVertexPos);
-		glEnableVertexAttribArray(renderer->attribPixelOffsetPos);
-		glEnableVertexAttribArray(renderer->attribTexCoordPos);
-		glEnableVertexAttribArray(renderer->attribTexCoordRangePos);
+		if(0<=renderer->attribVertexPos)
+		{
+			glEnableVertexAttribArray(renderer->attribVertexPos);
+		}
+		if(0<=renderer->attribPixelOffsetPos)
+		{
+			glEnableVertexAttribArray(renderer->attribPixelOffsetPos);
+		}
+		if(0<=renderer->attribTexCoordPos)
+		{
+			glEnableVertexAttribArray(renderer->attribTexCoordPos);
+		}
+		if(0<=renderer->attribTexCoordRangePos)
+		{
+			glEnableVertexAttribArray(renderer->attribTexCoordRangePos);
+		}
 		renderer->inUse=1;
 	}
 	return prevProgramId;
@@ -426,12 +440,24 @@ GLuint YsGLSLUseBitmapFontRenderer(struct YsGLSLBitmapFontRenderer *renderer)
 
 void YsGLSLEndUseBitmapFontRenderer(struct YsGLSLBitmapFontRenderer *renderer)
 {
-	if(NULL!=renderer)
+	if(NULL!=renderer && 0!=renderer->programLinked)
 	{
-		glDisableVertexAttribArray(renderer->attribVertexPos);
-		glDisableVertexAttribArray(renderer->attribPixelOffsetPos);
-		glDisableVertexAttribArray(renderer->attribTexCoordPos);
-		glDisableVertexAttribArray(renderer->attribTexCoordRangePos);
+		if(0<=renderer->attribVertexPos)
+		{
+			glDisableVertexAttribArray(renderer->attribVertexPos);
+		}
+		if(0<=renderer->attribPixelOffsetPos)
+		{
+			glDisableVertexAttribArray(renderer->attribPixelOffsetPos);
+		}
+		if(0<=renderer->attribTexCoordPos)
+		{
+			glDisableVertexAttribArray(renderer->attribTexCoordPos);
+		}
+		if(0<=renderer->attribTexCoordRangePos)
+		{
+			glDisableVertexAttribArray(renderer->attribTexCoordRangePos);
+		}
 		renderer->inUse=0;
 	}
 }
@@ -584,6 +610,13 @@ void YsGLSLSetBitmapFontRendererColor3f(struct YsGLSLBitmapFontRenderer *rendere
 
 static void YsGLSLRenderBitmapFontRun(struct YsGLSLBitmapFontRenderer *renderer,const float coord[3],int n,const char str[])
 {
+	if(NULL==renderer || 0==renderer->programLinked ||
+	   renderer->attribVertexPos<0 || renderer->attribPixelOffsetPos<0 ||
+	   renderer->attribTexCoordPos<0 || renderer->attribTexCoordRangePos<0)
+	{
+		return;
+	}
+
 	int xOffset=0,yOffset=YsGLSLBitmapFontRendererGetFirstLineOffset(renderer);
 	int i;
 	int nUsed=0;

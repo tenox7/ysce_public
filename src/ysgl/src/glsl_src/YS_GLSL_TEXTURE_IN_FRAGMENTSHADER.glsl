@@ -1,3 +1,10 @@
+// Untextured geometry used to sample the texture anyway and then multiply the result
+// out with useTexture.  A tiler like the Mali-G31 pays full rate for that fetch, and
+// most of YSFlight's scenery is untextured, so OpenGL ES skips the sample instead.
+// (GL_ES only: desktop GL keeps the original unconditional path.)
+#ifdef GL_ES
+if(0.0<useTexture)
+#endif
 {
 	LOWP  vec4 texcell[3],avg;
 	texcell[0]=texture2D(textureIdent,texCoordOut.xy);
