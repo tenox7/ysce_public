@@ -77,6 +77,11 @@ else()
 	target_link_libraries(${TARGET_NAME} ${LIB_DEPENDENCY})
 endif()
 target_include_directories(${TARGET_NAME} PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+if(UNIX AND NOT APPLE AND NOT ANDROID AND YSFLIGHT_USE_SDL)
+	# FsIsGamepadMenuMode(), FsGetSuppressedJoyAxis() and FsIsQuitRequested() exist only in
+	# the SDL2 backend.  Callers test this macro before using them.
+	target_compile_definitions(${TARGET_NAME} PUBLIC YSFLIGHT_USE_SDL)
+endif()
 set_property(TARGET ${TARGET_NAME} PROPERTY FOLDER ${SUB_FOLDER})
 
 add_library(fssimplenowindow fssimplewindowcommon.cpp nownd/fssimplenowindow.cpp)

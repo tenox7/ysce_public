@@ -175,10 +175,14 @@ YSRESULT YsGLSLCreateSharedRenderer(void)
 	{
 		ysGLSLVariColorPerVtxShading3DRenderer=YsGLSLCreateVariColorPerVtxShading3DRenderer();
 	}
+#ifdef YS_GL_ES2
+	// Only the OpenGL ES 2 (handheld) draw path uses the opaque renderer.  Desktop GL
+	// does not build it, so it gets no extra program and no extra uniform updates.
 	if(NULL==ysGLSLVariColorPerVtxShading3DRendererOpaque)
 	{
 		ysGLSLVariColorPerVtxShading3DRendererOpaque=YsGLSLCreateVariColorPerVtxShading3DRendererOpaque();
 	}
+#endif
 	if(NULL==ysGLSLVariColorPerPixShading3DRenderer)
 	{
 		ysGLSLVariColorPerPixShading3DRenderer=YsGLSLCreateVariColorPerPixShading3DRenderer();
@@ -408,6 +412,12 @@ struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerVtxShading3DRenderer(void)
 
 struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerVtxShading3DRendererOpaque(void)
 {
+	// Not created on desktop GL.  Fall back to the normal per-vertex renderer so that a
+	// caller never receives NULL.
+	if(NULL==ysGLSLVariColorPerVtxShading3DRendererOpaque)
+	{
+		return ysGLSLVariColorPerVtxShading3DRenderer;
+	}
 	return ysGLSLVariColorPerVtxShading3DRendererOpaque;
 }
 

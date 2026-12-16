@@ -89,7 +89,9 @@ struct YsGLSL3DRenderer *YsGLSLSharedMonoColorPerPixShading3DRenderer(void);
 struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerVtxShading3DRenderer(void);
 
 /*! Returns the shared per-vertex shaded renderer without alpha discard.
-    This renderer is only valid for fully opaque geometry. */
+    This renderer is only valid for fully opaque geometry.
+    It is created only in OpenGL ES 2 builds (YS_GL_ES2).  In other builds this
+    function returns the normal shared VariColorPerVtxShading3DRenderer. */
 struct YsGLSL3DRenderer *YsGLSLSharedVariColorPerVtxShading3DRendererOpaque(void);
 
 /*! This function returns a pointer to the shared VariColorPerPixShading3DRenderer */

@@ -108,10 +108,13 @@ LOWP vec4 YsCalculateStandardLighting(
 		// Disabled lights used to be multiplied out by lightEnabled at the end, which still
 		// paid for two normalize and a pow per light.  On a Mali-G31 that is seven wasted
 		// light evaluations per fragment; the branch is uniform so it costs nothing.
+		// (GL_ES only: desktop GL keeps the original path.)
+#ifdef GL_ES
 		if(lightEnabled[lightNo]<=0.0)
 		{
 			continue;
 		}
+#endif
 
 		MIDP float diffuseIntensity=lightCoeff*max(dot(nomLocal,lightPos[lightNo].xyz),0.0);
 		HIGHP vec3 unitVecToCamera=normalize(vecToCamera);

@@ -420,6 +420,9 @@ void FsGetWindowSize(int &wid,int &hei);
 void FsGetWindowPosition(int &x0,int &y0);
 void FsSetWindowTitle(const char windowTitle[]);
 
+/* The following five functions are implemented only by the SDL2 backend
+   (sdl/fssdlwrapper.cpp, CMake option YSFLIGHT_USE_SDL, which also defines the
+   macro YSFLIGHT_USE_SDL).  Test that macro before calling them. */
 void FsShowMouseCursor(int showFlag);
 int FsIsMouseCursorVisible(void);
 

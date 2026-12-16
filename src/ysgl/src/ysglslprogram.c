@@ -81,8 +81,11 @@ const char *YSGLSL_variColor3DDrawingFragmentShader[]=
 	"\n",
 	"	// Untextured geometry used to sample the texture anyway and then multiply the result\n",
 	"	// out with useTexture.  A tiler like the Mali-G31 pays full rate for that fetch, and\n",
-	"	// most of YSFlight's scenery is untextured, so the sample is skipped instead.\n",
+	"	// most of YSFlight's scenery is untextured, so OpenGL ES skips the sample instead.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<useTexture)\n",
+	"	#endif\n",
 	"	{\n",
 	"		LOWP  vec4 texcell[3],avg;\n",
 	"		texcell[0]=texture2D(textureIdent,texCoordOut.xy);\n",
@@ -115,8 +118,11 @@ const char *YSGLSL_variColor3DDrawingFragmentShader[]=
 	"	// -d*d= -4.60517\n",
 	"	// d=2.146\n",
 	"	// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"	// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"	// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<fogDensity)\n",
+	"	#endif\n",
 	"	{\n",
 	"		MIDP  float d=fogDensity*abs(fogZ);\n",
 	"		MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -126,7 +132,7 @@ const char *YSGLSL_variColor3DDrawingFragmentShader[]=
 	"\n",
 	"}\n",
 };
-const int YSGLSL_variColor3DDrawingFragmentShader_nLine=123;
+const int YSGLSL_variColor3DDrawingFragmentShader_nLine=129;
 const char *YSGLSL_variColor3DDrawingVertexShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
@@ -367,8 +373,11 @@ const char *YSGLSL_variColorPerVtxShading3DDrawingFragmentShader[]=
 	"\n",
 	"	// Untextured geometry used to sample the texture anyway and then multiply the result\n",
 	"	// out with useTexture.  A tiler like the Mali-G31 pays full rate for that fetch, and\n",
-	"	// most of YSFlight's scenery is untextured, so the sample is skipped instead.\n",
+	"	// most of YSFlight's scenery is untextured, so OpenGL ES skips the sample instead.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<useTexture)\n",
+	"	#endif\n",
 	"	{\n",
 	"		LOWP  vec4 texcell[3],avg;\n",
 	"		texcell[0]=texture2D(textureIdent,texCoordOut.xy);\n",
@@ -406,8 +415,11 @@ const char *YSGLSL_variColorPerVtxShading3DDrawingFragmentShader[]=
 	"	// -d*d= -4.60517\n",
 	"	// d=2.146\n",
 	"	// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"	// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"	// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<fogDensity)\n",
+	"	#endif\n",
 	"	{\n",
 	"		MIDP  float d=fogDensity*abs(fogZ);\n",
 	"		MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -418,7 +430,7 @@ const char *YSGLSL_variColorPerVtxShading3DDrawingFragmentShader[]=
 	"#endif\n",
 	"}\n",
 };
-const int YSGLSL_variColorPerVtxShading3DDrawingFragmentShader_nLine=133;
+const int YSGLSL_variColorPerVtxShading3DDrawingFragmentShader_nLine=139;
 const char *YSGLSL_variColorPerVtxShading3DDrawingVertexShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
@@ -531,10 +543,13 @@ const char *YSGLSL_variColorPerVtxShading3DDrawingVertexShader[]=
 	"		// Disabled lights used to be multiplied out by lightEnabled at the end, which still\n",
 	"		// paid for two normalize and a pow per light.  On a Mali-G31 that is seven wasted\n",
 	"		// light evaluations per fragment; the branch is uniform so it costs nothing.\n",
+	"		// (GL_ES only: desktop GL keeps the original path.)\n",
+	"#ifdef GL_ES\n",
 	"		if(lightEnabled[lightNo]<=0.0)\n",
 	"		{\n",
 	"			continue;\n",
 	"		}\n",
+	"#endif\n",
 	"\n",
 	"		MIDP float diffuseIntensity=lightCoeff*max(dot(nomLocal,lightPos[lightNo].xyz),0.0);\n",
 	"		HIGHP vec3 unitVecToCamera=normalize(vecToCamera);\n",
@@ -632,7 +647,7 @@ const char *YSGLSL_variColorPerVtxShading3DDrawingVertexShader[]=
 	"\n",
 	"}\n",
 };
-const int YSGLSL_variColorPerVtxShading3DDrawingVertexShader_nLine=210;
+const int YSGLSL_variColorPerVtxShading3DDrawingVertexShader_nLine=213;
 const char *YSGLSL_variColorPerPixShading3DDrawingVertexShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
@@ -992,10 +1007,13 @@ const char *YSGLSL_variColorPerPixShading3DDrawingFragmentShader[]=
 	"		// Disabled lights used to be multiplied out by lightEnabled at the end, which still\n",
 	"		// paid for two normalize and a pow per light.  On a Mali-G31 that is seven wasted\n",
 	"		// light evaluations per fragment; the branch is uniform so it costs nothing.\n",
+	"		// (GL_ES only: desktop GL keeps the original path.)\n",
+	"#ifdef GL_ES\n",
 	"		if(lightEnabled[lightNo]<=0.0)\n",
 	"		{\n",
 	"			continue;\n",
 	"		}\n",
+	"#endif\n",
 	"\n",
 	"		MIDP float diffuseIntensity=lightCoeff*max(dot(nomLocal,lightPos[lightNo].xyz),0.0);\n",
 	"		HIGHP vec3 unitVecToCamera=normalize(vecToCamera);\n",
@@ -1036,7 +1054,12 @@ const char *YSGLSL_variColorPerPixShading3DDrawingFragmentShader[]=
 	"\n",
 	"		// This if-statement improved the frame rate from 38+ to 55+ in ThinkPad X250.\n",
 	"		// I have a serious doubt about the suggestion that if-statement should be avoided all together in fragment shaders.\n",
+	"#ifdef GL_ES\n",
+	"		// OpenGL ES: do not sample a shadow map that is not in use.\n",
+	"		if(0.999<inVolume[i] && 0.5<useShadowMap[i])\n",
+	"#else\n",
 	"		if(0.999<inVolume[i])\n",
+	"#endif\n",
 	"		{\n",
 	"			HIGHP float shadowDepth=texture2D(shadowMapTexture[i],shadowCoord[i].xy).r;\n",
 	"			inShadow[i]=useShadowMap[i]*inVolume[i]*step(shadowDepth,shadowCoord[i].z);\n",
@@ -1076,8 +1099,11 @@ const char *YSGLSL_variColorPerPixShading3DDrawingFragmentShader[]=
 	"\n",
 	"	// Untextured geometry used to sample the texture anyway and then multiply the result\n",
 	"	// out with useTexture.  A tiler like the Mali-G31 pays full rate for that fetch, and\n",
-	"	// most of YSFlight's scenery is untextured, so the sample is skipped instead.\n",
+	"	// most of YSFlight's scenery is untextured, so OpenGL ES skips the sample instead.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<useTexture)\n",
+	"	#endif\n",
 	"	{\n",
 	"		LOWP  vec4 texcell[3],avg;\n",
 	"		texcell[0]=texture2D(textureIdent,texCoordOut.xy);\n",
@@ -1110,8 +1136,11 @@ const char *YSGLSL_variColorPerPixShading3DDrawingFragmentShader[]=
 	"	// -d*d= -4.60517\n",
 	"	// d=2.146\n",
 	"	// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"	// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"	// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<fogDensity)\n",
+	"	#endif\n",
 	"	{\n",
 	"		MIDP  float d=fogDensity*abs(fogZ);\n",
 	"		MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -1121,7 +1150,7 @@ const char *YSGLSL_variColorPerPixShading3DDrawingFragmentShader[]=
 	"\n",
 	"}\n",
 };
-const int YSGLSL_variColorPerPixShading3DDrawingFragmentShader_nLine=302;
+const int YSGLSL_variColorPerPixShading3DDrawingFragmentShader_nLine=316;
 const char *YSGLSL_variColorBillBoard3DDrawingFragmentShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
@@ -1214,8 +1243,11 @@ const char *YSGLSL_variColorBillBoard3DDrawingFragmentShader[]=
 	"	// -d*d= -4.60517\n",
 	"	// d=2.146\n",
 	"	// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"	// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"	// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<fogDensity)\n",
+	"	#endif\n",
 	"	{\n",
 	"		MIDP  float d=fogDensity*abs(fogZ);\n",
 	"		MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -1225,7 +1257,7 @@ const char *YSGLSL_variColorBillBoard3DDrawingFragmentShader[]=
 	"\n",
 	"}\n",
 };
-const int YSGLSL_variColorBillBoard3DDrawingFragmentShader_nLine=100;
+const int YSGLSL_variColorBillBoard3DDrawingFragmentShader_nLine=103;
 const char *YSGLSL_variColorBillBoard3DDrawingVertexShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
@@ -1431,8 +1463,11 @@ const char *YSGLSL_flash3DDrawingFragmentShader[]=
 	"		// -d*d= -4.60517\n",
 	"		// d=2.146\n",
 	"		// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"		// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"		// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"		// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"		#ifdef GL_ES\n",
 	"		if(0.0<fogDensity)\n",
+	"		#endif\n",
 	"		{\n",
 	"			MIDP  float d=fogDensity*abs(fogZ);\n",
 	"			MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -1469,8 +1504,11 @@ const char *YSGLSL_flash3DDrawingFragmentShader[]=
 	"			// -d*d= -4.60517\n",
 	"			// d=2.146\n",
 	"			// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"			// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"			// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"			// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"			#ifdef GL_ES\n",
 	"			if(0.0<fogDensity)\n",
+	"			#endif\n",
 	"			{\n",
 	"				MIDP  float d=fogDensity*abs(fogZ);\n",
 	"				MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -1482,7 +1520,7 @@ const char *YSGLSL_flash3DDrawingFragmentShader[]=
 	"    }\n",
 	"}\n",
 };
-const int YSGLSL_flash3DDrawingFragmentShader_nLine=139;
+const int YSGLSL_flash3DDrawingFragmentShader_nLine=145;
 const char *YSGLSL_flash3DDrawingVertexShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
@@ -1679,8 +1717,11 @@ const char *YSGLSL_flashByPointSprite3DDrawingFragmentShader[]=
 	"		// -d*d= -4.60517\n",
 	"		// d=2.146\n",
 	"		// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"		// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"		// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"		// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"		#ifdef GL_ES\n",
 	"		if(0.0<fogDensity)\n",
+	"		#endif\n",
 	"		{\n",
 	"			MIDP  float d=fogDensity*abs(fogZ);\n",
 	"			MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -1717,8 +1758,11 @@ const char *YSGLSL_flashByPointSprite3DDrawingFragmentShader[]=
 	"			// -d*d= -4.60517\n",
 	"			// d=2.146\n",
 	"			// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"			// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"			// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"			// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"			#ifdef GL_ES\n",
 	"			if(0.0<fogDensity)\n",
+	"			#endif\n",
 	"			{\n",
 	"				MIDP  float d=fogDensity*abs(fogZ);\n",
 	"				MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -1730,7 +1774,7 @@ const char *YSGLSL_flashByPointSprite3DDrawingFragmentShader[]=
 	"    }\n",
 	"}\n",
 };
-const int YSGLSL_flashByPointSprite3DDrawingFragmentShader_nLine=140;
+const int YSGLSL_flashByPointSprite3DDrawingFragmentShader_nLine=146;
 const char *YSGLSL_flashByPointSprite3DDrawingVertexShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
@@ -2030,8 +2074,11 @@ const char *YSGLSL_variColorMarker3DDrawingFragmentShader[]=
 	"	// -d*d= -4.60517\n",
 	"	// d=2.146\n",
 	"	// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"	// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"	// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<fogDensity)\n",
+	"	#endif\n",
 	"	{\n",
 	"		MIDP  float d=fogDensity*abs(fogZ);\n",
 	"		MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -2041,7 +2088,7 @@ const char *YSGLSL_variColorMarker3DDrawingFragmentShader[]=
 	"\n",
 	"}\n",
 };
-const int YSGLSL_variColorMarker3DDrawingFragmentShader_nLine=186;
+const int YSGLSL_variColorMarker3DDrawingFragmentShader_nLine=189;
 const char *YSGLSL_variColorMarker3DDrawingVertexShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
@@ -2319,8 +2366,11 @@ const char *YSGLSL_variColorMarkerByPointSprite3DDrawingFragmentShader[]=
 	"	// -d*d= -4.60517\n",
 	"	// d=2.146\n",
 	"	// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"	// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"	// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<fogDensity)\n",
+	"	#endif\n",
 	"	{\n",
 	"		MIDP  float d=fogDensity*abs(fogZ);\n",
 	"		MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -2330,7 +2380,7 @@ const char *YSGLSL_variColorMarkerByPointSprite3DDrawingFragmentShader[]=
 	"\n",
 	"}\n",
 };
-const int YSGLSL_variColorMarkerByPointSprite3DDrawingFragmentShader_nLine=188;
+const int YSGLSL_variColorMarkerByPointSprite3DDrawingFragmentShader_nLine=191;
 const char *YSGLSL_variColorMarkerByPointSprite3DDrawingVertexShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
@@ -2829,8 +2879,11 @@ const char *YSGLSL_variColorPointSprite3DDrawingFragmentShader[]=
 	"	// -d*d= -4.60517\n",
 	"	// d=2.146\n",
 	"	// If visibility=V, d=2.146 at fogZ=V -> fogDensity=2.146/V\n",
-	"	// With fogDensity 0 the mix below is a no-op, so skip the exp entirely.\n",
+	"	// With fogDensity 0 the mix below is a no-op, so OpenGL ES skips the exp entirely.\n",
+	"	// (GL_ES only: desktop GL keeps the original unconditional path.)\n",
+	"	#ifdef GL_ES\n",
 	"	if(0.0<fogDensity)\n",
+	"	#endif\n",
 	"	{\n",
 	"		MIDP  float d=fogDensity*abs(fogZ);\n",
 	"		MIDP  float f=clamp(exp(-d*d),0.0,1.0);\n",
@@ -2840,7 +2893,7 @@ const char *YSGLSL_variColorPointSprite3DDrawingFragmentShader[]=
 	"\n",
 	"}\n",
 };
-const int YSGLSL_variColorPointSprite3DDrawingFragmentShader_nLine=109;
+const int YSGLSL_variColorPointSprite3DDrawingFragmentShader_nLine=112;
 const char *YSGLSL_variColorPointSprite3DDrawingVertexShader[]=
 {
 	"#define YSGLSL_TEX_TYPE_NONE                0\n",
