@@ -123,8 +123,11 @@ endif()
 add_subdirectory("fslazywindow/src")
 add_subdirectory("fslazywindow/template")
 add_subdirectory("fslazywindow/samples/sample00-bouncingBall")
-add_subdirectory("fssimplefiledialog/src")
-add_subdirectory("fssimplefiledialog/sample")
+if(YS_BUILD_DESKTOP_GL)
+	# Linux file dialog draws with OpenGL 1.x.  Not used by the OpenGL ES 2 build.
+	add_subdirectory("fssimplefiledialog/src")
+	add_subdirectory("fssimplefiledialog/sample")
+endif()
 
 add_subdirectory("ysfontrenderer/src")
 
@@ -187,7 +190,9 @@ if(YS_BUILD_DESKTOP_GL)
 	add_subdirectory("2DRetroMapTool/src")
 endif()
 
-add_subdirectory("ir_transceiver")
+if(YS_BUILD_DESKTOP_GL)
+	add_subdirectory("ir_transceiver")  # cheapgui_gl1 needs OpenGL 1.x.
+endif()
 
 add_subdirectory(opencv)
 
