@@ -33,6 +33,12 @@ typedef struct sockaddr_in SOCKADDR_IN;
 
 #include "yssocket.h"
 
+#if defined(__hpux) && !defined(_XOPEN_SOURCE_EXTENDED)
+typedef int YsSockLen;        // HP-UX BSD sockets (libc) take int * lengths
+#else
+typedef socklen_t YsSockLen;
+#endif
+
 
 YsSocketServer::YsSocketServer(int listen,int maxNumCli)
 {
@@ -197,7 +203,7 @@ YSRESULT YsSocketServer::CheckAndAcceptConnection(void)
 
 	if(ready==YSTRUE)
 	{
-		socklen_t addrlen;
+		YsSockLen addrlen;
 		SOCKADDR_IN addr;
 
 		int i;
@@ -232,7 +238,7 @@ YSRESULT YsSocketServer::CheckAndAcceptConnection(void)
 					clientSockUsed[i]=YSTRUE;
 
 					int value;
-					socklen_t len;
+					YsSockLen len;
 					len=4;
 					if(getsockopt(clientSock[i],SOL_SOCKET,SO_SNDBUF,(char *)&value,&len)==0)
 					{

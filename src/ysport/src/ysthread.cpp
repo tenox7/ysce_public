@@ -114,6 +114,8 @@ unsigned int YsThreadController::GetNumCPU(void)
 		}
 	}
 	return 1; // This OS didn't tell me.
+#elif defined(__hpux)
+	return pthread_num_processors_np();  // HP-UX 11.11 has no _SC_NPROCESSORS_ONLN
 #else
   return sysconf(_SC_NPROCESSORS_ONLN);
 #endif
