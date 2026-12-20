@@ -20,10 +20,12 @@ public:
 	YsShellLattice ltc;
 	YsArray <Photon> path;
 	YsArray <YsShell::PolygonHandle> startPlg,endPlg;
-	YSBOOL reachedEnd=YSFALSE;
+	YSBOOL reachedEnd;
 
-	int nSearchDir=16;  // When the photon hits the wall, how many directions to search for the next direction?
-	int nBisection=4;   // After finding rough directions, how many times bi-section search to refind the next direction?
+	int nSearchDir;  // When the photon hits the wall, how many directions to search for the next direction?
+	int nBisection;   // After finding rough directions, how many times bi-section search to refind the next direction?
+
+	YsShellExt_PipeAxisUtil() : reachedEnd(YSFALSE),nSearchDir(16),nBisection(4) {}
 
 	void CleanUp(void);
 	void Begin(const YsShellExt &shl,YsConstArrayMask <YsShell::PolygonHandle> startPlg,YsConstArrayMask <YsShell::PolygonHandle> endPlg);

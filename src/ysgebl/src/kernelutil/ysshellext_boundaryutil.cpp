@@ -30,7 +30,7 @@ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "ysshellext_boundaryutil.h"
 #include "ysshellext_trackingutil.h"
 
-YsShellExt_BoundaryInfo::YsShellExt_BoundaryInfo()
+YsShellExt_BoundaryInfo::YsShellExt_BoundaryInfo() : permissible(false)
 {
 	CleanUp();
 }

@@ -13,7 +13,8 @@ public:
 	class Option
 	{
 	public:
-		double dhaThr=YsPi/60.0; // 3 degrees
+		double dhaThr; // 3 degrees
+		Option() : dhaThr(YsPi/60.0) {}
 	};
 
 	YsArray <YsShell::Edge> GetIntersectingEdge(const YsShellExt &shl,const YsShellExt &toolShl,const YsShellLattice &toolShlLattice,const Option &opt) const;

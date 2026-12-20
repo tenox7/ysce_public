@@ -1111,7 +1111,8 @@ public:
 	public:
 		virtual YSRESULT TestPolygon(const YsShellExt &shl,YsShellPolygonHandle plHd) const;
 		virtual YSRESULT TestEdge(const YsShellExt &shl,YsShellVertexHandle edVtHd0,YsShellVertexHandle edVtHd1) const;
-		const YsShellPolygonStore *plgStorePtr=nullptr;
+		const YsShellPolygonStore *plgStorePtr;
+		PassInPolygonStorePassAllEdge() : plgStorePtr(nullptr) {}
 	};
 	class PassAllPolygonDontPassConstEdge : public Condition
 	{

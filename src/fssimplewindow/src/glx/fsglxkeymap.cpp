@@ -59,8 +59,9 @@ OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 class XKtoFSKEYMap
 {
 public:
-	int fskeyForInkey=FSKEY_NULL;
-	int fskeyForKeyState=FSKEY_NULL;
+	int fskeyForInkey;
+	int fskeyForKeyState;
+	XKtoFSKEYMap() : fskeyForInkey(FSKEY_NULL),fskeyForKeyState(FSKEY_NULL) {}
 };
 
 static XKtoFSKEYMap mapXKtoFSKEY[FS_NUM_XK];

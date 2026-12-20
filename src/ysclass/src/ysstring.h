@@ -333,7 +333,7 @@ public:
 	*/
 	class const_iterator
 	{
-	friend YsGenericString <CHARTYPE>;
+	friend class YsGenericString <CHARTYPE>;
 	private:
 		const YsGenericString <CHARTYPE> *strPtr;
 		YSSIZE_T index;

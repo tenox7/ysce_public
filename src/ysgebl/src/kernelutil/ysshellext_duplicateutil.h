@@ -50,22 +50,25 @@ public:
 	class Vertex
 	{
 	public:
-		YsShellVertexHandle srcVtHd,newVtHd=nullptr;
+		YsShellVertexHandle srcVtHd,newVtHd;
 		YsVec3 pos;
 		YsShellExt::VertexAttrib attrib;
 		YSBOOL derived;
+		Vertex() : newVtHd(nullptr) {}
 	};
 	class TexCoord
 	{
 	public:
-		YsShell::TexCoordHandle srcTcHd,newTcHd=nullptr;
+		YsShell::TexCoordHandle srcTcHd,newTcHd;
 		YsVec2 texCoord;
 		YSBOOL derived;
+		TexCoord() : newTcHd(nullptr) {}
 	};
 	class Polygon
 	{
 	public:
-		YsShellPolygonHandle srcPlHd,newPlHd=nullptr;
+		YsShellPolygonHandle srcPlHd,newPlHd;
+		Polygon() : newPlHd(nullptr) {}
 
 		YsArray <YSSIZE_T> vertexArray;
 		YsArray <YSSIZE_T> texCoordArray;

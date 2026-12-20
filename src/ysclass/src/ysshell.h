@@ -150,8 +150,10 @@ class YsShellTexCoord
 {
 public:
 	YsVec2 texCoord;
-	int refCount=0;
-	int refCountFrozen=0;
+	int refCount;
+	int refCountFrozen;
+
+	YsShellTexCoord() : refCount(0),refCountFrozen(0) {}
 
 	YSHASHKEY GetSearchKey(void) const;
 };
